@@ -133,6 +133,6 @@ public class JerseyApplicationTest extends JerseyTest
 
         // Assert
         assertEquals("the build progress request must succeed", 200, response.getStatus());
-        assertEquals("archiving-settings.jsp reads the build progress as the bare response text", 73, MAPPER.readTree(response.readEntity(String.class)).asInt());
+        assertEquals("archiving-settings.jsp shows the response text as is, so the progress must be an unquoted number", "73", response.readEntity(String.class));
     }
 }

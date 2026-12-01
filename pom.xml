@@ -197,6 +197,13 @@
             <artifactId>jersey-test-framework-provider-inmemory</artifactId>
             <version>${jersey.version}</version>
             <scope>test</scope>
+            <exclusions>
+                <!-- The plugin's tests use JUnit 4. A JUnit 5 engine on the classpath makes Surefire switch to the JUnit Platform, which then fails on mismatched JUnit 5 versions. -->
+                <exclusion>
+                    <groupId>org.junit.jupiter</groupId>
+                    <artifactId>junit-jupiter</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>junit</groupId>
