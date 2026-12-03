@@ -731,7 +731,7 @@ function createCookie(name,value,days) {
                                                            // Ignore
                                                        }
                                                        participantNames +=
-                                                               StringUtils.abbreviate(identifier, 20) +
+                                                               StringUtils.escapeForXML(StringUtils.abbreviate(identifier, 20)) +
                                                                        "<br />";
                                                    }
                                                } else {
