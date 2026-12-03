@@ -709,7 +709,7 @@
                                                 while (iter.hasNext()) {
                                                     String name = (String)iter.next();
                                             %>
-                                            <%= name%><br/>
+                                            <%= StringUtils.escapeForXML(name) %><br/>
                                             <% } %>
                                         <% } else { %>
                                             <i><fmt:message key="archive.search.group_conversation">
