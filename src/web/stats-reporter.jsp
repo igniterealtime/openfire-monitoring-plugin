@@ -4,6 +4,7 @@
 <%@ page import="org.jivesoftware.util.CookieUtils" %>
 <%@ page import="org.jivesoftware.util.JiveGlobals"%>
 <%@ page import="org.jivesoftware.util.ParamUtils"%>
+<%@ page import="org.jivesoftware.util.StringUtils"%>
 <%@ page import="org.jivesoftware.openfire.stats.Statistic"%>
 <%@ page import="javax.servlet.http.Cookie"%>
 <%@ page import="java.util.Arrays"%>
@@ -360,7 +361,7 @@
                                      onclick="checkSpecific();"
                                      onchange="viewStat(currentStat);"
                                      <%= ("specific".equals(dateRangeType) ? "" : "disabled") %>
-                                     value="<%= (fromDateParam != null ? fromDateParam : "") %>"
+                                     value="<%= (fromDateParam != null ? StringUtils.escapeForXML(fromDateParam) : "") %>"
                                      >
                                 </td>
                             </tr>
@@ -373,7 +374,7 @@
                                      onclick="checkSpecific();"
                                      onchange="viewStat(currentStat);"
                                      <%= ("specific".equals(dateRangeType) ? "" : "disabled") %>
-                                     value="<%= (toDateParam != null ? toDateParam : "") %>">
+                                     value="<%= (toDateParam != null ? StringUtils.escapeForXML(toDateParam) : "") %>">
                                 </td>
                             </tr>
                             </table>
