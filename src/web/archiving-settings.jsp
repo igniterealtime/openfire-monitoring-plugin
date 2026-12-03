@@ -452,14 +452,14 @@
                     final String unsecuredAddress = "http://" + XMPPServer.getInstance().getServerInfo().getHostname() + ":" + HttpBindManager.HTTP_BIND_PORT.getValue() + "/" + MonitoringPlugin.CONTEXT_ROOT + "/";
                 %>
                 <fmt:message key="archive.settings.logs.link.unsecure">
-                    <fmt:param value="<%=unsecuredAddress%>"/>
+                    <fmt:param value="<%=StringUtils.escapeForXML(unsecuredAddress)%>"/>
                 </fmt:message>
                 <% } %>
                 <% if ( HttpBindManager.getInstance().isHttpsBindActive() ) {
                     final String securedAddress = "https://" + XMPPServer.getInstance().getServerInfo().getHostname() + ":" + HttpBindManager.HTTP_BIND_SECURE_PORT.getValue() + "/" + MonitoringPlugin.CONTEXT_ROOT + "/";
                 %>
                 <fmt:message key="archive.settings.logs.link.secure">
-                    <fmt:param value="<%=securedAddress%>"/>
+                    <fmt:param value="<%=StringUtils.escapeForXML(securedAddress)%>"/>
                 </fmt:message>
                 <% } %>
                 </p>
