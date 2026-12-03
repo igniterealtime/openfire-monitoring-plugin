@@ -29,7 +29,7 @@
 
     String timePeriod = "last60minutes";
     Cookie timePeriodCookie = CookieUtils.getCookie(request, COOKIE_TIMEPERIOD);
-    if (timePeriodCookie != null) {
+    if (timePeriodCookie != null && GraphEngine.isValidTimePeriod(timePeriodCookie.getValue())) {
         timePeriod = timePeriodCookie.getValue();
     }
 

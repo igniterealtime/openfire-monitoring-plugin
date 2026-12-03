@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2008 Jive Software, Ignite Realtime Foundation 2025. All rights reserved.
+ * Copyright (C) 2008 Jive Software, Ignite Realtime Foundation 2026. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,7 +26,9 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.JFreeChart;
@@ -627,6 +629,34 @@ public class GraphEngine {
      */
     private static Color getBackgroundColor() {
         return new Color(255,255,255);
+    }
+
+    /**
+     * The named time periods that {@link #parseTimePeriod(String)} recognises.
+     */
+    private static final Set<String> NAMED_TIME_PERIODS = Set.of(
+        "last60minutes", "last24hours", "last7days", "thisweek", "lastweek", "thismonth", "lastmonth", "last3months");
+
+    /**
+     * A date range as {@link #parseTimePeriod(String)} parses it: two dates (yyyy-MM-dd, or the older MM/dd/yy)
+     * joined by 'to'.
+     */
+    private static final Pattern DATE_RANGE_TIME_PERIOD = Pattern.compile("[0-9/-]{1,10}to[0-9/-]{1,10}");
+
+    /**
+     * Checks that a time period value is one of the named periods, or a date range of two dates joined by 'to'.
+     *
+     * The statistics pages keep the selected time period in a cookie and write it back into the page, including into
+     * script. Values that fail this check must not be used.
+     *
+     * @param timePeriod the value to check (can be null).
+     * @return true if the value is a time period this engine recognises, otherwise false.
+     */
+    public static boolean isValidTimePeriod(final String timePeriod) {
+        if (timePeriod == null) {
+            return false;
+        }
+        return NAMED_TIME_PERIODS.contains(timePeriod) || DATE_RANGE_TIME_PERIOD.matcher(timePeriod).matches();
     }
 
     public static long[] parseTimePeriod(String timeperiod) {

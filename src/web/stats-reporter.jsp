@@ -1,4 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" %>
+<%@ page import="org.jivesoftware.openfire.reporting.graph.GraphEngine" %>
 <%@ page import="org.jivesoftware.openfire.reporting.stats.StatsViewer" %>
 <%@ page import="org.jivesoftware.util.CookieUtils" %>
 <%@ page import="org.jivesoftware.util.JiveGlobals"%>
@@ -27,7 +28,7 @@
 
     String timePeriod = "last60minutes";
     Cookie timePeriodCookie = CookieUtils.getCookie(request, COOKIE_TIMEPERIOD);
-    if (timePeriodCookie != null) {
+    if (timePeriodCookie != null && GraphEngine.isValidTimePeriod(timePeriodCookie.getValue())) {
         String cookieValue = timePeriodCookie.getValue();
         if (cookieValue.startsWith("this") || cookieValue.startsWith("last")) {
             dateRangeType = "preset";
