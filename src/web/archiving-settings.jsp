@@ -46,6 +46,11 @@
         let xhr = new XMLHttpRequest();
         xhr.onload = function (e) {
             if (xhr.readyState === 4 && xhr.status === 200) {
+                // Every request to the plugin replaces the session CSRF token; keep the form's copy current.
+                const token = xhr.getResponseHeader("X-CSRF-Token");
+                if (token) {
+                    document.querySelectorAll('input[name="csrf"]').forEach(function (input) { input.value = token; });
+                }
                 showBuildProgress(xhr.responseText);
             }
         };
