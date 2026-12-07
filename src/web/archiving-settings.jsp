@@ -7,7 +7,6 @@
 <%@ page import="org.jivesoftware.util.ParamUtils" %>
 <%@ page import="org.jivesoftware.openfire.XMPPServer" %>
 <%@ page import="org.jivesoftware.util.StringUtils" %>
-<%@ page import="org.jivesoftware.util.CookieUtils" %>
 <%@ page import="java.time.Duration" %>
 <%@ page import="java.util.HashMap" %>
 <%@ page import="java.util.Map" %>
@@ -180,8 +179,11 @@
 <body>
 
 <% // Get parameters
-    boolean update = request.getParameter("update") != null;
-    boolean updateLogSettings = request.getParameter("updateLogSettings") != null;
+    // State changes are accepted on POST only. The plugin dispatcher (PluginServlet) checks the session CSRF token of every POST
+    // because plugin.xml opts in with csrfProtectionEnabled, and the form below renders it from the request attribute "csrf".
+    final boolean isPost = "POST".equals(request.getMethod());
+    boolean update = isPost && request.getParameter("update") != null;
+    boolean updateLogSettings = isPost && request.getParameter("updateLogSettings") != null;
     boolean messageArchiving = conversationManager.isMessageArchivingEnabled();
     boolean roomArchiving = conversationManager.isRoomArchivingEnabled();
     boolean roomArchivingStanzas = conversationManager.isRoomArchivingStanzasEnabled();
@@ -191,23 +193,11 @@
     Duration maxAge = Duration.ofDays(ParamUtils.getLongParameter(request, "maxAge", conversationManager.getMaxAge().toDays()));
     Duration maxRetrievable = Duration.ofDays(ParamUtils.getLongParameter(request, "maxRetrievable", conversationManager.getMaxRetrievable().toDays()));
     
-    boolean rebuildIndex = request.getParameter("rebuild") != null;
+    boolean rebuildIndex = isPost && request.getParameter("rebuild") != null;
     boolean calculateCounts = request.getParameter("calculateCounts") != null;
-    Cookie csrfCookie = CookieUtils.getCookie(request, "csrf");
-    String csrfParam = ParamUtils.getParameter(request, "csrf");
 
     Map<String, String> errors = new HashMap<>();
     String errorMessage = "";
-
-    if ((rebuildIndex || update || updateLogSettings) && (csrfCookie == null || csrfParam == null || !csrfCookie.getValue().equals(csrfParam))) {
-        rebuildIndex = false;
-        update = false;
-        errorMessage = "CSRF Failure.";
-        errors.put("csrf", "");
-    }
-    csrfParam = StringUtils.randomString(16);
-    CookieUtils.setCookie(request, response, "csrf", csrfParam, -1);
-    pageContext.setAttribute("csrf", csrfParam);
 
     if (request.getParameter("cancel") != null) {
         response.sendRedirect("archiving-settings.jsp");

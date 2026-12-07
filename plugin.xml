@@ -10,6 +10,7 @@
     <minServerVersion>5.1.0</minServerVersion>
     <databaseKey>monitoring</databaseKey>
     <databaseVersion>10</databaseVersion>
+    <csrfProtectionEnabled>true</csrfProtectionEnabled>
 
     <adminconsole>
         <tab id="tab-server">
