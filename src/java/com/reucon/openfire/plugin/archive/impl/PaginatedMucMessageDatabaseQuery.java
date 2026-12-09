@@ -234,12 +234,7 @@ public class PaginatedMucMessageDatabaseQuery extends AbstractPaginatedMamMucQue
           sql += " AND messageID < ?";
        }
 
-       // XEP-0313 3: "implementors should take care not to rely on timestamps alone for ordering messages, as
-       // multiple messages may share the same timestamp." Break ties using messageID (which is assigned in
-       // insertion order), so that ordering (and, in particular, the single-row 'oldest'/'newest' queries used by
-       // archive metadata) is deterministic even when messages share a millisecond-resolution sentDate.
-       final String direction = isPagingBackwards ? "DESC" : "ASC";
-       sql += " ORDER BY sentDate " + direction + ", messageID " + direction;
+       sql += " ORDER BY sentDate " + (isPagingBackwards ? "DESC" : "ASC");
 
        if (DbConnectionManager.getDatabaseType().getResultSetLimitKeyword() == DbConnectionManager.ResultSetLimitKeyword.LIMIT) {
           sql += " LIMIT " + maxResults;
