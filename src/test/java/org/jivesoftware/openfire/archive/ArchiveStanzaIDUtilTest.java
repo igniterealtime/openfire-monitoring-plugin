@@ -19,12 +19,17 @@ import org.dom4j.Document;
 import org.dom4j.DocumentHelper;
 import org.dom4j.Element;
 import org.dom4j.QName;
+import org.jivesoftware.openfire.XMPPServer;
+import org.jivesoftware.openfire.container.PluginManager;
 import org.jivesoftware.openfire.stanzaid.StanzaIDUtil;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.xmpp.packet.JID;
 import org.xmpp.packet.Message;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 import static org.junit.Assert.assertEquals;
@@ -33,6 +38,9 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Verifies the implementation of {@link ArchiveStanzaIDUtil}, which adds XEP-0359 'Unique and Stable Stanza IDs' to
@@ -81,6 +89,27 @@ public class ArchiveStanzaIDUtilTest {
         element.addAttribute("id", id);
         element.addAttribute("by", by);
         return element;
+    }
+
+    /**
+     * Installs a stand-in server before {@link ArchiveStanzaIDUtil} is loaded. Its settings belong to this plugin, and
+     * creating such a setting looks up the plugin through the server.
+     */
+    @BeforeClass
+    public static void setUpServer() {
+        final PluginManager pluginManager = mock(PluginManager.class);
+        when(pluginManager.getPluginByName(anyString())).thenReturn(Optional.empty());
+        final XMPPServer server = mock(XMPPServer.class);
+        when(server.getPluginManager()).thenReturn(pluginManager);
+        XMPPServer.setInstance(server);
+    }
+
+    /**
+     * Removes the stand-in server, so that it does not affect other tests.
+     */
+    @AfterClass
+    public static void tearDownServer() {
+        XMPPServer.setInstance(null);
     }
 
     /**
@@ -902,6 +931,7 @@ public class ArchiveStanzaIDUtilTest {
         assertNull(StanzaIDUtil.findFirstUniqueAndStableStanzaID(getForwardedStanza(carbon), JULIET.toBareJID()));
         assertEquals("juliets-id", StanzaIDUtil.findFirstUniqueAndStableStanzaID(getForwardedStanza(carbon), ROMEO.toBareJID()));
     }
+
 
     private static Message newSentCarbon(final Message original, final JID to) {
         // XEP-0280: a carbon copy is addressed from the bare JID of the account to each of its full JIDs.

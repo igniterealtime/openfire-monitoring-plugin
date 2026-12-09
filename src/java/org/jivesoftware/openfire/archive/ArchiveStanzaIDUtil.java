@@ -109,6 +109,7 @@ public class ArchiveStanzaIDUtil
         .setKey("conversation.stanzaID.enabled")
         .setDefaultValue(true)
         .setDynamic(true)
+        .setPlugin(MonitoringConstants.PLUGIN_NAME)
         .build();
 
     /**
