@@ -195,14 +195,10 @@ public class PaginatedMucMessageFromOpenfireDatabaseQuery extends AbstractPagina
             sql += " AND messageId < ? ";
         }
 
-        // XEP-0313 3: "implementors should take care not to rely on timestamps alone for ordering messages, as
-        // multiple messages may share the same timestamp." Break ties using messageId (assigned in insertion
-        // order), so that ordering (and, in particular, the single-row 'oldest'/'newest' queries used by archive
-        // metadata) is deterministic even when messages share a millisecond-resolution logTime.
-        sql += "ORDER BY logTime " + (isPagingBackwards ? "DESC" : "ASC") + ", messageId " + (isPagingBackwards ? "DESC" : "ASC");
+        sql += "ORDER BY logTime " + (isPagingBackwards ? "DESC" : "ASC");
         sql += " LIMIT " + maxResults;
         sql += " ) AS part ";
-        sql += " ORDER BY logTime ASC, messageId ASC";
+        sql += " ORDER BY logTime ASC";   
         return sql;
     }
 
@@ -226,14 +222,10 @@ public class PaginatedMucMessageFromOpenfireDatabaseQuery extends AbstractPagina
             sql += " AND messageId < ? ";
         }
 
-        // XEP-0313 3: "implementors should take care not to rely on timestamps alone for ordering messages, as
-        // multiple messages may share the same timestamp." Break ties using messageId (assigned in insertion
-        // order), so that ordering (and, in particular, the single-row 'oldest'/'newest' queries used by archive
-        // metadata) is deterministic even when messages share a millisecond-resolution logTime.
-        sql += "ORDER BY logTime " + (isPagingBackwards ? "DESC" : "ASC") + ", messageId " + (isPagingBackwards ? "DESC" : "ASC");
+        sql += "ORDER BY logTime " + (isPagingBackwards ? "DESC" : "ASC");
         sql += " FETCH FIRST " + maxResults + " ROWS ONLY";
         sql += " ) AS part ";
-        sql += " ORDER BY logTime ASC, messageId ASC";
+        sql += " ORDER BY logTime ASC";
         return sql;
     }
 
@@ -260,13 +252,9 @@ public class PaginatedMucMessageFromOpenfireDatabaseQuery extends AbstractPagina
             sql += " AND messageId < ? ";
         }
 
-        // XEP-0313 3: "implementors should take care not to rely on timestamps alone for ordering messages, as
-        // multiple messages may share the same timestamp." Break ties using messageId (assigned in insertion
-        // order), so that ordering (and, in particular, the single-row 'oldest'/'newest' queries used by archive
-        // metadata) is deterministic even when messages share a millisecond-resolution logTime.
-        sql += "ORDER BY logTime " + (isPagingBackwards ? "DESC" : "ASC") + ", messageId " + (isPagingBackwards ? "DESC" : "ASC");
+        sql += "ORDER BY logTime " + (isPagingBackwards ? "DESC" : "ASC");    		        
         sql += " ) AS part ";
-        sql += " ORDER BY logTime ASC, messageId ASC";
+        sql += " ORDER BY logTime ASC";   
         return sql;
     }
 
