@@ -275,7 +275,7 @@ public class PaginatedMessageDatabaseQuery extends AbstractPaginatedMamQuery
         return sql;
     }
 
-    String buildQueryForTotalCount()
+    private String buildQueryForTotalCount()
     {
         String sql = """
             SELECT COUNT(DISTINCT a.messageID)
@@ -387,12 +387,7 @@ public class PaginatedMessageDatabaseQuery extends AbstractPaginatedMamQuery
             if (with.getResource() != null) {
                 // When the 'with' filter value is a full JID, it is an occupant JID that further filters for a specific
                 // nickname. This nickname is either the sender or recipient of the messages that are of interest.
-                //
-                // A participant can rejoin a room while a conversation is ongoing, adding a new row to
-                // ofConParticipant for the same (conversationID, bareJID) pair each time. Joining that table
-                // directly (as this used to) matches every such row, multiplying each archived message once per
-                // extra rejoin. EXISTS only tests for a match without adding rows to the result, so a participant
-                // with multiple rows for this conversation still contributes each underlying message exactly once.
+                // EXISTS, not a join: an occupant has a participant row per (re)join, which would duplicate messages (#472).
                 sql += """
                       AND (
                              (a.fromJID = ? AND EXISTS (

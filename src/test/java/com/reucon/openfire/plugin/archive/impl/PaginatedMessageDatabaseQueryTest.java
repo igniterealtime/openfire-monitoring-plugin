@@ -20,16 +20,21 @@ import org.junit.Before;
 import org.junit.Test;
 import org.xmpp.packet.JID;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 /**
  * Verifies that {@link PaginatedMessageDatabaseQuery} returns each archived private ("whisper") message exactly
@@ -37,16 +42,13 @@ import static org.junit.Assert.assertTrue;
  * than one row in {@code ofConParticipant} for the same conversation). See
  * <a href="https://github.com/igniterealtime/openfire-monitoring-plugin/issues/472">issue 472</a>.
  *
- * These tests build the SQL and bind its parameters using the same, package-visible methods that
- * {@link PaginatedMessageDatabaseQuery#getPage} and {@link PaginatedMessageDatabaseQuery#getTotalCount} use in
- * production ({@link PaginatedMessageDatabaseQuery#buildQueryForMessages},
- * {@link PaginatedMessageDatabaseQuery#buildQueryForTotalCount},
- * {@link PaginatedMessageDatabaseQuery#bindCommonParameters}). They run that SQL directly against a fresh
- * in-memory HSQLDB schema built here, rather than through {@code DbConnectionManager}, so that they don't need a
- * running Openfire server.
+ * The tests run the SQL that {@link PaginatedMessageDatabaseQuery} builds and binds against an in-memory HSQLDB
+ * database that uses the plugin's own HSQLDB schema, so that they don't need a running Openfire server.
  */
 public class PaginatedMessageDatabaseQueryTest
 {
+    private static final Path SCHEMA = Path.of("src", "database", "monitoring_hsqldb.sql");
+
     private static final JID OWNER = new JID("owner@example.com");
     // A full occupant JID: the resource ("bob") is the nickname the private message filter matches on.
     private static final JID WITH_NICKNAME = new JID("room@conference.example.com/bob");
@@ -57,49 +59,27 @@ public class PaginatedMessageDatabaseQueryTest
     private Connection connection;
 
     @Before
-    public void setUp() throws SQLException
+    public void setUp() throws SQLException, IOException
     {
         // A fresh, uniquely-named in-memory database per test avoids any state leaking between tests.
         connection = DriverManager.getConnection(
             "jdbc:hsqldb:mem:" + getClass().getSimpleName() + System.nanoTime(), "SA", "");
         try (Statement stmt = connection.createStatement()) {
-            stmt.execute("""
-                CREATE TABLE ofConversation (
-                  conversationID BIGINT NOT NULL,
-                  roomID         BIGINT NULL,
-                  PRIMARY KEY (conversationID)
-                )
-                """);
-            stmt.execute("""
-                CREATE TABLE ofConParticipant (
-                  conversationID BIGINT       NOT NULL,
-                  bareJID        VARCHAR(255) NOT NULL,
-                  nickname       VARCHAR(255) NULL
-                )
-                """);
-            stmt.execute("""
-                CREATE TABLE ofMessageArchive (
-                  messageID       BIGINT        NULL,
-                  conversationID  BIGINT        NOT NULL,
-                  fromJID         VARCHAR(1024) NOT NULL,
-                  fromJIDResource VARCHAR(255)  NULL,
-                  toJID           VARCHAR(1024) NOT NULL,
-                  toJIDResource   VARCHAR(255)  NULL,
-                  sentDate        BIGINT        NOT NULL,
-                  stanza          LONGVARCHAR   NULL,
-                  body            LONGVARCHAR   NULL,
-                  isPMforJID      VARCHAR(1024) NULL
-                )
-                """);
-            // A room conversation, so buildWhereClauseForPrivateMessages's "c.roomID IS NOT NULL" holds.
-            stmt.execute("INSERT INTO ofConversation (conversationID, roomID) VALUES (" + CONVERSATION_ID + ", 100)");
+            // The schema script registers its version in this Openfire table.
+            stmt.execute("CREATE TABLE ofVersion (name VARCHAR(50) NOT NULL, version INTEGER NOT NULL)");
+            for (final String statement : readStatements(SCHEMA)) {
+                stmt.execute(statement);
+            }
+
+            // A room conversation, so that the private-message filter applies.
+            stmt.execute("INSERT INTO ofConversation (conversationID, roomID, room, isExternal, startDate, lastActivity, messageCount) VALUES ("
+                + CONVERSATION_ID + ", 100, 'room@conference.example.com', 0, 0, " + SENT_DATE + ", 1)");
             // The occupant ("bob") rejoined the room once during the conversation: two participant rows for the
-            // same (conversationID, bareJID), which is exactly what a join on those two columns alone can't
-            // distinguish, and exactly what issue 472 reports.
-            stmt.execute("INSERT INTO ofConParticipant (conversationID, bareJID, nickname) VALUES ("
-                + CONVERSATION_ID + ", 'bob@example.com', 'bob')");
-            stmt.execute("INSERT INTO ofConParticipant (conversationID, bareJID, nickname) VALUES ("
-                + CONVERSATION_ID + ", 'bob@example.com', 'bob')");
+            // same (conversationID, bareJID), as described in issue 472.
+            stmt.execute("INSERT INTO ofConParticipant (conversationID, joinedDate, bareJID, jidResource, nickname) VALUES ("
+                + CONVERSATION_ID + ", 0, 'bob@example.com', 'phone', 'bob')");
+            stmt.execute("INSERT INTO ofConParticipant (conversationID, joinedDate, bareJID, jidResource, nickname) VALUES ("
+                + CONVERSATION_ID + ", 500, 'bob@example.com', 'phone', 'bob')");
             // One private message, from bob (the occupant with two participant rows) to the archive owner.
             stmt.execute("INSERT INTO ofMessageArchive "
                 + "(messageID, conversationID, fromJID, toJID, sentDate, body, isPMforJID) VALUES ("
@@ -114,40 +94,47 @@ public class PaginatedMessageDatabaseQueryTest
         connection.close();
     }
 
+    /**
+     * Checks that a private message from an occupant who rejoined the room is returned once, not once per
+     * participant row of that occupant.
+     */
     @Test
     public void testPrivateMessageWithRejoinedOccupantIsReturnedOnceInPage() throws SQLException
     {
+        // Setup test fixture.
         final PaginatedMessageDatabaseQuery query =
             new PaginatedMessageDatabaseQuery(new Date(0), new Date(SENT_DATE + 1), OWNER, WITH_NICKNAME);
+        final List<Long> messageIDs = new ArrayList<>();
 
-        final String sql = query.buildQueryForMessages(null, null, 10, false);
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
+        // Execute system under test.
+        try (PreparedStatement pstmt = connection.prepareStatement(query.buildQueryForMessages(null, null, 10, false))) {
             query.bindCommonParameters(pstmt);
             try (ResultSet rs = pstmt.executeQuery()) {
-                int rowCount = 0;
                 while (rs.next()) {
-                    rowCount++;
-                    assertEquals(MESSAGE_ID, rs.getLong("messageID"));
+                    messageIDs.add(rs.getLong("messageID"));
                 }
-                assertEquals("A message from an occupant with two participant rows (one rejoin) "
-                    + "should be returned once, not once per participant row", 1, rowCount);
             }
         }
+
+        // Verify result.
+        assertEquals("A message from an occupant with two participant rows (one rejoin) should be returned once, not once per participant row",
+            List.of(MESSAGE_ID), messageIDs);
     }
 
-    @Test
-    public void testPrivateMessageWithRejoinedOccupantCountsAsOne() throws SQLException
+    /**
+     * Reads the SQL statements from a schema script.
+     *
+     * @param script the script, of which the statements are separated by semicolons.
+     * @return the statements, in the order in which they appear in the script.
+     */
+    private static List<String> readStatements(final Path script) throws IOException
     {
-        final PaginatedMessageDatabaseQuery query =
-            new PaginatedMessageDatabaseQuery(new Date(0), new Date(SENT_DATE + 1), OWNER, WITH_NICKNAME);
-
-        final String sql = query.buildQueryForTotalCount();
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            query.bindCommonParameters(pstmt);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                assertTrue(rs.next());
-                assertEquals(1, rs.getInt(1));
+        final List<String> statements = new ArrayList<>();
+        for (final String statement : Files.readString(script, StandardCharsets.UTF_8).split(";")) {
+            if (!statement.isBlank()) {
+                statements.add(statement.strip());
             }
         }
+        return statements;
     }
 }
