@@ -32,6 +32,7 @@ import org.jivesoftware.openfire.archive.ArchiveSearcher;
 import org.jivesoftware.openfire.archive.ConversationManager;
 import org.jivesoftware.openfire.archive.GroupConversationInterceptor;
 import org.jivesoftware.openfire.archive.MonitoringConstants;
+import org.jivesoftware.openfire.archive.StanzaIDUserFeatureProvider;
 import org.jivesoftware.openfire.container.Plugin;
 import org.jivesoftware.openfire.container.PluginListener;
 import org.jivesoftware.openfire.container.PluginManager;
@@ -100,6 +101,8 @@ public class MonitoringPlugin implements Plugin, PluginListener
     private MucIndexer mucIndexer;
     private MessageIndexer messageIndexer;
 
+    private final StanzaIDUserFeatureProvider stanzaIDUserFeatureProvider;
+
     public MonitoringPlugin() {
         instance = this;
 
@@ -125,6 +128,8 @@ public class MonitoringPlugin implements Plugin, PluginListener
         archiveSearcher = new ArchiveSearcher(conversationManager, archiveIndexer);
         mucIndexer = new MucIndexer(taskEngine, conversationManager);
         messageIndexer = new MessageIndexer(taskEngine, conversationManager);
+
+        stanzaIDUserFeatureProvider = new StanzaIDUserFeatureProvider(conversationManager);
     }
 
     public static MonitoringPlugin getInstance() {
@@ -190,6 +195,8 @@ public class MonitoringPlugin implements Plugin, PluginListener
         archiveSearcher.start();
         mucIndexer.start();
         messageIndexer.start();
+
+        XMPPServer.getInstance().getIQDiscoInfoHandler().addUserFeaturesProvider(stanzaIDUserFeatureProvider);
     }
 
     public void destroyPlugin() {
@@ -198,6 +205,8 @@ public class MonitoringPlugin implements Plugin, PluginListener
         TaskEngine.getInstance().dispose();
 
         unloadPublicWeb();
+
+        XMPPServer.getInstance().getIQDiscoInfoHandler().removeUserFeaturesProvider(stanzaIDUserFeatureProvider);
 
         XMPPServer.getInstance().getPluginManager().removePluginListener(this);
 

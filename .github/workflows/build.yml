@@ -37,7 +37,7 @@ jobs:
           echo "rel_id is '$rel_id'"
 
       - name: Setup JDK ${{ matrix.java }}
-        uses: actions/setup-java@v6.0.0
+        uses: actions/setup-java@v6.1.0
         with:
           java-version: ${{ matrix.java }}
           distribution: temurin
@@ -100,7 +100,6 @@ jobs:
           adminAccountPassword: 'admin'
           enabledSpecifications: 'XEP-0136,XEP-0313'
           extensionJar: ${{ needs.build.outputs.id }}-integration-tests.jar
-          javaVersion: ${{ matrix.java }}
 
   deploy:
     runs-on: ubuntu-latest
@@ -117,7 +116,7 @@ jobs:
           path: .
 
       - name: Setup JDK ${{ matrix.java }}
-        uses: actions/setup-java@v6.0.0
+        uses: actions/setup-java@v6.1.0
         with:
             java-version: ${{ matrix.java }}
             distribution: temurin
