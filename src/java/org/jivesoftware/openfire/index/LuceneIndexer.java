@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2008 Jive Software, 2024 Ignite Realtime Foundation. All rights reserved.
+ * Copyright (C) 2008 Jive Software, 2024-2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,6 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -482,36 +483,55 @@ public abstract class LuceneIndexer
     }
 
     /**
-     * Loads a property manager for search properties if it isn't already
-     * loaded. If an XML file for the search properties isn't already
-     * created, it will attempt to make a file with default values.
+     * Loads the search properties from the properties file in the search directory. The file is created when it does
+     * not exist, and recreated when it cannot be read, for example when a crash left it empty. A recreated file has
+     * no last modification date, which causes the index to be rebuilt.
+     *
+     * @param searchDir the directory that holds the index and its properties file.
+     * @return the search properties.
+     * @throws IOException when the properties file cannot be created or read.
      */
-    private XMLProperties loadPropertiesFile( Path searchDir ) throws IOException
+    XMLProperties loadPropertiesFile( Path searchDir ) throws IOException
     {
-        File indexPropertiesFile = new File(searchDir.toFile(), "indexprops.xml");
-
-        // Make sure the file actually exists. If it doesn't, a new file
-        // will be created.
-        // If it doesn't exists we have to create it.
-        if ( !indexPropertiesFile.exists() )
+        final Path indexPropertiesFile = searchDir.resolve("indexprops.xml");
+        try
         {
-            org.dom4j.Document doc = DocumentFactory.getInstance().createDocument(
-                DocumentFactory.getInstance().createElement("search"));
-            // Now, write out to the file.
-            try ( Writer out = new FileWriter(indexPropertiesFile) )
-            {
-                // Use JDOM's XMLOutputter to do the writing and formatting.
-                XMLWriter outputter = new XMLWriter(out, OutputFormat.createPrettyPrint());
-                outputter.write(doc);
-                outputter.flush();
-            }
-            catch ( Exception e )
-            {
-                Log.error("An exception occurred while trying to load the Lucene property file that's expected to exist in: {}", searchDir, e);
-            }
-            // Ignore.
+            return new XMLProperties(indexPropertiesFile);
         }
-        return new XMLProperties(indexPropertiesFile.toPath());
+        catch ( NoSuchFileException e )
+        {
+            // XMLProperties restores a file left behind by an interrupted save before it reports that none exists.
+            Log.debug("No Lucene property file {} exists. Creating it.", indexPropertiesFile);
+            createPropertiesFile(indexPropertiesFile);
+            return new XMLProperties(indexPropertiesFile);
+        }
+        catch ( IOException e )
+        {
+            Log.warn("Unable to read the Lucene property file {}. Recreating it, which causes the index to be rebuilt.", indexPropertiesFile, e);
+            createPropertiesFile(indexPropertiesFile);
+            return new XMLProperties(indexPropertiesFile);
+        }
+    }
+
+    /**
+     * Writes a properties file that holds no properties, replacing any existing file.
+     *
+     * @param indexPropertiesFile the file to write.
+     */
+    private void createPropertiesFile( Path indexPropertiesFile )
+    {
+        final org.dom4j.Document doc = DocumentFactory.getInstance().createDocument(
+            DocumentFactory.getInstance().createElement("search"));
+        try ( Writer out = Files.newBufferedWriter(indexPropertiesFile, StandardCharsets.UTF_8) )
+        {
+            final XMLWriter outputter = new XMLWriter(out, OutputFormat.createPrettyPrint());
+            outputter.write(doc);
+            outputter.flush();
+        }
+        catch ( Exception e )
+        {
+            Log.error("An exception occurred while trying to create the Lucene property file: {}", indexPropertiesFile, e);
+        }
     }
 
     /**
