@@ -20,6 +20,7 @@
 
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
+<%@ taglib uri="admin" prefix="admin" %>
 <jsp:useBean id="webManager" class="org.jivesoftware.util.WebManager" />
 <% webManager.init(request, response, session, application, out ); %>
 <%
@@ -182,6 +183,8 @@
 </head>
 
 <body>
+
+<admin:FlashMessage/>
 
 <% // Get parameters
     // State changes are accepted on POST only. The plugin dispatcher (PluginServlet) checks the session CSRF token of every POST
