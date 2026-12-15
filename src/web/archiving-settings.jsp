@@ -40,6 +40,7 @@
 <title><fmt:message key="archive.settings.title"/></title>
 <meta name="pageID" content="archiving-settings"/>
 <link rel="stylesheet" type="text/css" href="style/style.css">
+<script src="scripts/csrf-token-pickup.js"></script>
 <% if (LuceneIndexer.ENABLED.getValue()) { %>
 <script type="text/javascript">
     // Calls a getBuildProgress
