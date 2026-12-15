@@ -70,7 +70,7 @@
     <% for (ArchivedMessage message : conversation.getMessages(conversationManager)) { %>
     <tr valign="top">
         <td width="1%" nowrap class="jive-description" style="color:<%= getColor(message.getFromJID()) %>">
-            [<%= JiveGlobals.formatTime(message.getSentDate())%>] <%= message.getFromJID().getNode()%><%= message.getIsPMforNickname() == null ? "" : " -> " + message.getIsPMforNickname()%>:</td>
+            [<%= JiveGlobals.formatTime(message.getSentDate())%>] <%= StringUtils.escapeForXML(message.getFromJID().getNode())%><%= message.getIsPMforNickname() == null ? "" : " -> " + StringUtils.escapeForXML(message.getIsPMforNickname())%>:</td>
         <td><span class="jive-description"><%= StringUtils.escapeHTMLTags(message.getBody())%></span></td>
     </tr>
     <%}%>
