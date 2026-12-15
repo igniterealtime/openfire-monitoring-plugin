@@ -44,8 +44,10 @@ public class MonitoringAPI {
     @Path("/buildprogress")
     public Response getBuildProgress(@Context HttpServletRequest request) {
         final Response.ResponseBuilder builder = Response.ok(conversationUtils.getBuildProgress());
-        // The plugin dispatcher replaces the session CSRF token on every request to this plugin, including this poll from the
-        // archive settings page. Hand the current token back so that the page's forms keep working while it polls.
+        // Before the OF-3508 fix (Openfire 5.1.0 to 5.1.2) the plugin dispatcher gives the session a new CSRF token on every request
+        // to a plugin, including this poll from the archive settings page; from the fix on it keeps one token per session, so the
+        // token handed back here is the one the page already has. Returning the current token lets the page's forms keep working
+        // while it polls on either dispatcher.
         final Object csrf = request.getAttribute("csrf");
         if (csrf != null) {
             builder.header("X-CSRF-Token", csrf);
