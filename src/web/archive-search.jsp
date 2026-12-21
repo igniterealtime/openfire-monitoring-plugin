@@ -378,6 +378,7 @@
 
     function showConversation(conv) {
         selectedConversation = conv;
+        markSelectedConversation(conv);
 
         let xhr = new XMLHttpRequest();
         xhr.onload = function () {
@@ -387,6 +388,24 @@
         };
         xhr.open("GET", '/plugins/monitoring/api/conversations/' +conv);
         xhr.send(null);
+    }
+
+    /**
+     * Highlights the row of the search result that is shown in the conversation viewer, and removes the highlight
+     * from the row that was selected before.
+     *
+     * @param conv the ID of the conversation that is selected.
+     */
+    function markSelectedConversation(conv) {
+        document.querySelectorAll('.conversation-table tr.selected-conversation').forEach(function (row) {
+            row.classList.remove('selected-conversation');
+            row.removeAttribute('aria-current');
+        });
+        let row = document.getElementById(conv);
+        if (row !== null) {
+            row.classList.add('selected-conversation');
+            row.setAttribute('aria-current', 'true');
+        }
     }
 
     function showConv(results) {
@@ -482,6 +501,11 @@
     .conversation-table tr:hover{
         background: #dedede;
         cursor: pointer;
+    }
+
+    /* Mark the search result that is shown in the conversation viewer. Defined after the rollover rule, so that it stays visible while hovered. */
+    .conversation-table tr.selected-conversation {
+        background: #fffbc2;
     }
 </style>
 </head>
